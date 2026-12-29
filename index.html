@@ -138,6 +138,7 @@ function applyCrop(){
  const scale=Math.max(640/img.width,640/img.height)*zoom;
  const ctx=output.getContext('2d');ctx.drawImage(img,x*0.75,y*0.75,img.width*scale*0.75,img.height*scale*0.75);
  const data=output.toDataURL('image/jpeg',0.82);
+ if(id===null){pendingContactPhoto=data;closeCropper();toast('Photo added. Save the contact to keep it.');editForm(null);return;}
  const c=contacts.find(v=>v.id===id);if(!c){closeCropper();return;}
  const previous=c.photo;c.photo=data;
  if(!persistContacts()){c.photo=previous;return;}
@@ -145,11 +146,15 @@ function applyCrop(){
 }
 function removePhoto(id){const c=contacts.find(x=>x.id===id);if(!c)return;c.photo=null;persistContacts();openContact(id);render();toast('Contact photo removed.');}
 function closeModal(){$('modalWrap').classList.remove('show');}
-function openAdd(){editForm(null);}
+let pendingContactPhoto=null;
+function openAdd(){pendingContactPhoto=null;editForm(null);}
+function triggerNewPhotoPicker(){const picker=$('newPhotoPicker');if(picker)picker.click();}
+function saveNewContactPhoto(input){saveContactPhoto(null,input);}
 function editContact(id){editForm(contacts.find(c=>c.id===id));}
 function editForm(c){
  const editing=!!c;
  $('modal').innerHTML=`<div class="modal-top"><b>${editing?'Edit contact':'Add contact'}</b><button class="close" onclick="${editing?`openContact(${c.id})`:'closeModal()'}">×</button></div>
+ ${!editing?`<div class="profile" style="padding:8px 0 14px">${pendingContactPhoto?`<div class="avatar" style="width:82px;height:82px;margin:0 auto 10px"><img src="${pendingContactPhoto}" alt="Selected contact photo"></div>`:`<div class="avatar" style="width:82px;height:82px;margin:0 auto 10px;font-size:25px">＋</div>`}<button type="button" class="btn primary" onclick="triggerNewPhotoPicker()">${pendingContactPhoto?'Change photo':'Choose photo from gallery'}</button><input class="file-hidden" id="newPhotoPicker" type="file" accept="image/*" onchange="saveNewContactPhoto(this)"></div>`:''}
  <label class="field-label">Contact name</label><input class="field" id="editName" value="${escapeHTML(c?.name||'')}" placeholder="Enter name">
  <label class="field-label">Phone numbers (one per line)</label><textarea class="field" id="editPhones" rows="4" placeholder="+91 98765 43210">${escapeHTML((c?.phones||[]).join('\n'))}</textarea>
  <div class="modal-actions"><button class="btn primary" onclick="saveContact(${c?.id??'null'})">Save contact</button><button class="btn" onclick="${editing?`openContact(${c.id})`:'closeModal()'}">Cancel</button></div>`;
@@ -159,7 +164,7 @@ function saveContact(id){
  const name=$('editName').value.trim(), phones=[...new Set($('editPhones').value.split(/\n|,/).map(x=>x.trim()).filter(Boolean))];
  if(!name){toast('Please enter a contact name.');return;}
  const previous=JSON.parse(JSON.stringify(contacts));
- if(id===null)contacts.push({id:Math.max(0,...contacts.map(c=>c.id))+1,name,phones,photo:null});
+ if(id===null){contacts.push({id:Math.max(0,...contacts.map(c=>c.id))+1,name,phones,photo:pendingContactPhoto});pendingContactPhoto=null;}
  else{const c=contacts.find(x=>x.id===id);if(c){c.name=name;c.phones=phones;}}
  if(!persistContacts()){contacts=previous;return;}
  closeModal();render();toast('Contact saved permanently on this device.');
