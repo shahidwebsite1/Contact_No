@@ -35,7 +35,7 @@ button,input{font:inherit}button{cursor:pointer}.app{max-width:1180px;margin:aut
   </main>
   <aside class="side"><h3>Find by alphabet</h3><div class="alpha" id="alpha"></div><p class="side-note">Choose a letter to jump to contacts starting with that letter. Search works with names and phone numbers.</p></aside>
  </div>
- <p class="hint">Your contacts and uploaded photos are saved in this browser on this device. They do not automatically sync to other devices. Export a VCF backup to keep your contact numbers.</p>
+ <p class="hint">Your contacts, edits, additions, deletions and photos are saved in this browser on this device and remain after refresh. They do not automatically sync to other devices. Export a VCF backup regularly.</p>
 </div>
 <div class="modal-wrap" id="modalWrap" onclick="if(event.target===this)closeModal()"><div class="modal" id="modal"></div></div>
 <div class="toast" id="toast"></div>
@@ -128,13 +128,18 @@ function editForm(c){
 function saveContact(id){
  const name=$('editName').value.trim(), phones=[...new Set($('editPhones').value.split(/\n|,/).map(x=>x.trim()).filter(Boolean))];
  if(!name){toast('Please enter a contact name.');return;}
- if(id===null)contacts.push({id:Math.max(0,...contacts.map(c=>c.id))+1,name,phones});
+ const previous=JSON.parse(JSON.stringify(contacts));
+ if(id===null)contacts.push({id:Math.max(0,...contacts.map(c=>c.id))+1,name,phones,photo:null});
  else{const c=contacts.find(x=>x.id===id);if(c){c.name=name;c.phones=phones;}}
- persistContacts();closeModal();render();toast('Contact saved.');
+ if(!persistContacts()){contacts=previous;return;}
+ closeModal();render();toast('Contact saved permanently on this device.');
 }
 function deleteContact(id){
- if(!confirm('Delete this contact from this browser?'))return;
- contacts=contacts.filter(c=>c.id!==id);closeModal();render();toast('Contact deleted.');
+ if(!confirm('Permanently delete this contact from this browser? This will remain deleted after refresh.'))return;
+ const previous=contacts;
+ contacts=contacts.filter(c=>c.id!==id);
+ if(!persistContacts()){contacts=previous;return;}
+ closeModal();render();toast('Contact permanently deleted on this device.');
 }
 function exportVCF(){
  const esc=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
